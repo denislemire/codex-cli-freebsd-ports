@@ -1,0 +1,56 @@
+version: 2.1
+
+jobs:
+  package:
+    machine:
+      image: freebsd-16-current
+    resource_class: freebsd.pkg-large-demand
+    environment:
+      PORTS_REVISION: fb0c87a9427309fc7b554507df9a57426379bee5
+    steps:
+      - checkout
+      - run:
+          name: Prepare the FreeBSD ports tree and build dependencies
+          no_output_timeout: 20m
+          command: |
+            set -eu
+            uname -a
+            test "$(uname -m)" = amd64
+            sysctl hw.ncpu hw.physmem
+            df -h .
+            mkdir -p /tmp/ports /tmp/distfiles /tmp/packages /tmp/work
+            curl -fsSL --retry 3 "https://codeload.github.com/freebsd/freebsd-ports/tar.gz/$PORTS_REVISION" -o /tmp/ports.tar.gz
+            tar -xf /tmp/ports.tar.gz -C /tmp/ports --strip-components 1
+            sudo env IGNORE_OSVERSION=yes pkg install -y gn protobuf rust cmake-core pkgconf llvm21 ninja zstd alsa-lib dbus oniguruma glib gettext-runtime bash ripgrep gmake python312
+      - run:
+          name: Fetch and verify sources, then build Codex and V8
+          no_output_timeout: 60m
+          command: |
+            set -eu
+            export CARGO_PROFILE_RELEASE_LTO=false
+            make -C misc/codex PORTSDIR=/tmp/ports DISTDIR=/tmp/distfiles \
+              WRKDIRPREFIX=/tmp/work PACKAGES=/tmp/packages BATCH=yes \
+              MAKE_JOBS_NUMBER="$(sysctl -n hw.ncpu)" WITHOUT_LTO=yes package
+      - run:
+          name: Test the packaged executable and record its checksum
+          command: |
+            set -eu
+            version=$(make -C misc/codex PORTSDIR=/tmp/ports -V DISTVERSION)
+            cd /tmp/packages/All
+            package="codex-$version.pkg"
+            test "$(pkg query -F "$package" '%n-%v')" = "codex-$version"
+            sudo env IGNORE_OSVERSION=yes pkg add "$package"
+            test "$(codex --version)" = "codex-cli $version"
+            codex --help >/dev/null
+            sha256 "$package" | tee "$package.sha256"
+      - store_artifacts:
+          path: /tmp/packages/All
+          destination: packages
+
+workflows:
+  freebsd:
+    jobs:
+      - package:
+          filters:
+            branches:
+              only: ci/freebsd-package
