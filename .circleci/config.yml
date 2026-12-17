@@ -1,0 +1,63 @@
+version: 2.1
+
+executors:
+  freebsd-build:
+    machine:
+      image: freebsd-16-current
+    # Codex links V8 from source, so the build needs the large package class.
+    resource_class: freebsd.pkg-large-demand
+  freebsd-publish:
+    machine:
+      image: freebsd-16-current
+    resource_class: freebsd.pkg-small-demand
+
+jobs:
+  build-package:
+    executor: freebsd-build
+    environment:
+      PORTS_REVISION: fb0c87a9427309fc7b554507df9a57426379bee5
+    steps:
+      - checkout
+      - run:
+          name: Build and test Codex on FreeBSD 16
+          no_output_timeout: 90m
+          command: sh scripts/ci-build-package.sh
+      - store_artifacts:
+          path: /tmp/packages/All
+          destination: packages
+      - persist_to_workspace:
+          root: /tmp/packages
+          paths:
+            - All
+
+  publish-pkg-repo:
+    executor: freebsd-publish
+    steps:
+      - checkout
+      - attach_workspace:
+          at: /tmp/packages
+      - run:
+          name: Publish verified package to the EhWS catalog
+          command: |
+            set -eu
+            sudo env IGNORE_OSVERSION=yes pkg install -y py312-awscli2 1password-client2
+            checkout=$PWD
+            cd /tmp/packages/All
+            package=$(basename codex-*.pkg.sha256 .sha256)
+            cat "$package".part-* > "$package"
+            test "$(sha256 "$package")" = "$(cat "$package.sha256")"
+            cd "$checkout"
+            sh .circleci/publish.sh "/tmp/packages/All/$package"
+
+workflows:
+  build:
+    jobs:
+      - build-package
+      - publish-pkg-repo:
+          requires:
+            - build-package
+          context: ehws-1password-secrets
+          serial-group: denislemire/ehws-freebsd-16-latest
+          filters:
+            branches:
+              only: main
