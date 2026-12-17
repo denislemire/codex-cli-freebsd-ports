@@ -56,4 +56,6 @@ workflows:
       - package:
           filters:
             branches:
-              only: ci/freebsd-package
+              only:
+                - ci/freebsd-package
+                - update/codex-0.178.0
