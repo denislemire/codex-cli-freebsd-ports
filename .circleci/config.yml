@@ -49,6 +49,35 @@ jobs:
       - store_artifacts:
           path: /tmp/packages/All
           destination: packages
+      - when:
+          condition:
+            equal: [main, << pipeline.git.branch >>]
+          steps:
+            - persist_to_workspace:
+                root: /tmp/packages
+                paths:
+                  - All
+
+  publish:
+    machine:
+      image: freebsd-16-current
+    resource_class: freebsd.pkg-small-demand
+    steps:
+      - checkout
+      - attach_workspace:
+          at: /tmp/packages
+      - run:
+          name: Verify the package checksum and publish to EhWS
+          command: |
+            set -eu
+            sudo env IGNORE_OSVERSION=yes pkg install -y py312-awscli2 1password-client2
+            checkout=$PWD
+            cd /tmp/packages/All
+            package=$(basename codex-*.pkg.sha256 .sha256)
+            cat "$package".part-* > "$package"
+            test "$(sha256 "$package")" = "$(cat "$package.sha256")"
+            cd "$checkout"
+            sh .circleci/publish.sh "/tmp/packages/All/$package"
 
 workflows:
   freebsd:
@@ -56,6 +85,12 @@ workflows:
       - package:
           filters:
             branches:
-              only:
-                - ci/freebsd-package
-                - update/codex-0.178.0
+              ignore: ci/freebsd-package
+      - publish:
+          requires:
+            - package
+          context: ehws-1password-secrets
+          serial-group: denislemire/ehws-freebsd-16-latest
+          filters:
+            branches:
+              only: main
