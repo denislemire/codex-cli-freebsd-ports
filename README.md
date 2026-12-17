@@ -1,6 +1,6 @@
 # Codex CLI for FreeBSD
 
-This ports overlay builds [OpenAI Codex 0.177.4](https://github.com/openai/codex/releases/tag/rust-v0.177.4) from source, including V8 and the code-mode helper. The port lives at `misc/codex`.
+This ports overlay builds [OpenAI Codex 0.178.0](https://github.com/openai/codex/releases/tag/rust-v0.178.0) from source, including V8 and the code-mode helper. The port lives at `misc/codex`.
 
 ## Build a package
 
@@ -19,10 +19,24 @@ The package is written to `packages/All/`. The Rust and V8 builds are memory-int
 On a compatible FreeBSD system with the runtime dependencies available, run as root from the repository root.
 
 ```sh
-pkg install ./packages/All/codex-0.177.4.pkg
+pkg install ./packages/All/codex-0.178.0.pkg
 codex --version
 ```
 
+## Internal updates
+
+CircleCI builds and smoke-tests branch packages. On `main` it also publishes the
+verified package to the shared FreeBSD 16 amd64 `latest` catalog on EhWS. Only enable
+this source on hosts that trust the internal HTTPS server. The catalog is unsigned.
+
+```sh
+sudo install -m 644 .circleci/repos/ehws.conf /usr/local/etc/pkg/repos/
+sudo pkg update -r ehws
+sudo pkg install -r ehws codex
+```
+
+For subsequent updates, run `sudo pkg update` and `sudo pkg upgrade codex`.
+
 ## Origin
 
-Based on Hiroki Tagato’s [FreeBSD misc/codex port](https://cgit.freebsd.org/ports/tree/misc/codex?id=153166a964f31b556b5e9f1a9badec4b393399bf). See [COPYRIGHT](COPYRIGHT) for the FreeBSD Ports Collection terms. Codex is distributed under the [Apache License 2.0](https://github.com/openai/codex/blob/rust-v0.177.4/LICENSE).
+Based on Hiroki Tagato’s [FreeBSD misc/codex port](https://cgit.freebsd.org/ports/tree/misc/codex?id=153166a964f31b556b5e9f1a9badec4b393399bf). See [COPYRIGHT](COPYRIGHT) for the FreeBSD Ports Collection terms. Codex is distributed under the [Apache License 2.0](https://github.com/openai/codex/blob/rust-v0.178.0/LICENSE).
