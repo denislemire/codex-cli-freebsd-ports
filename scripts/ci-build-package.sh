@@ -32,6 +32,3 @@ sudo env IGNORE_OSVERSION=yes pkg add "$package"
 test "$(codex --version)" = "codex-cli ${version}"
 codex --help >/dev/null
 sha256 "$package" | tee "$package.sha256"
-# Keep each stored part small enough to finish within the storage proxy timeout.
-split -b 8m "$package" "$package.part-"
-mv "$package" ../
