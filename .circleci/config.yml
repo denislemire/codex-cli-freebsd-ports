@@ -25,10 +25,28 @@ jobs:
       - store_artifacts:
           path: /tmp/packages/All
           destination: packages
-      - persist_to_workspace:
-          root: /tmp/packages
-          paths:
-            - All
+      # CircleCI archives each workspace step as one upload. Keep each
+      # archive small enough for the storage proxy, as with artifacts.
+      - run:
+          name: Group package parts for workspace transfer
+          command: |
+            set -eu
+            cd /tmp/packages
+            mkdir group-0 group-1 group-2 group-3 group-4 group-5 group-6 group-7
+            cp All/*.sha256 group-0/
+            i=0
+            for part in All/*.part-*; do
+              ln "$part" "group-$i/"
+              i=$(( (i + 1) % 8 ))
+            done
+      - persist_to_workspace: {root: /tmp/packages, paths: [group-0]}
+      - persist_to_workspace: {root: /tmp/packages, paths: [group-1]}
+      - persist_to_workspace: {root: /tmp/packages, paths: [group-2]}
+      - persist_to_workspace: {root: /tmp/packages, paths: [group-3]}
+      - persist_to_workspace: {root: /tmp/packages, paths: [group-4]}
+      - persist_to_workspace: {root: /tmp/packages, paths: [group-5]}
+      - persist_to_workspace: {root: /tmp/packages, paths: [group-6]}
+      - persist_to_workspace: {root: /tmp/packages, paths: [group-7]}
 
   publish-pkg-repo:
     executor: freebsd-publish
@@ -42,7 +60,10 @@ jobs:
             set -eu
             sudo env IGNORE_OSVERSION=yes pkg install -y py312-awscli2 1password-client2
             checkout=$PWD
-            cd /tmp/packages/All
+            cd /tmp/packages
+            mkdir -p All
+            mv group-*/* All/
+            cd All
             package=$(basename codex-*.pkg.sha256 .sha256)
             cat "$package".part-* > "$package"
             test "$(sha256 "$package")" = "$(cat "$package.sha256")"
