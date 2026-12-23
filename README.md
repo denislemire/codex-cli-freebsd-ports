@@ -1,6 +1,6 @@
 # Codex CLI for FreeBSD
 
-This ports overlay builds [OpenAI Codex 0.179.0](https://github.com/openai/codex/releases/tag/rust-v0.179.0) from source, including V8 and the code-mode helper. The port lives at `misc/codex`.
+This ports overlay builds [OpenAI Codex 0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0) from source, including V8 and the code-mode helper. The port lives at `misc/codex`.
 
 ## Build a package
 
@@ -19,7 +19,7 @@ The package is written to `packages/All/`. The Rust and V8 builds are memory-int
 On a compatible FreeBSD system with the runtime dependencies available, run as root from the repository root.
 
 ```sh
-pkg install ./packages/All/codex-0.179.0.pkg
+pkg install ./packages/All/codex-0.180.0.pkg
 codex --version
 ```
 
@@ -27,7 +27,7 @@ codex --version
 
 Every branch builds and smoke-tests the package on FreeBSD 16 CURRENT. On `main`, the tested package is also published to the private FreeBSD 16 amd64 catalog.
 
-The publish job uses the `ehws-1password-secrets` context and the serial group `denislemire/ehws-freebsd-16-latest`, so it takes its turn with the other publishers of that catalog. The catalog URL, object-store location, and 1Password item stay in that context. This repository only names the variables:
+The publish job uses the `ehws-1password-secrets` context and the serial group `denislemire/ehws-freebsd-16-latest`, so it takes its turn with the other publishers of that catalog. The catalog URL, object-store location, and 1Password item are project environment variables. The service account token comes from the context.
 
 | Variable | Purpose |
 | --- | --- |
@@ -41,4 +41,4 @@ The publisher writes a temporary pkg repo config at runtime and removes it when 
 
 ## Origin
 
-Based on Hiroki Tagato’s [FreeBSD misc/codex port](https://cgit.freebsd.org/ports/tree/misc/codex?id=153166a964f31b556b5e9f1a9badec4b393399bf). See [COPYRIGHT](COPYRIGHT) for the FreeBSD Ports Collection terms. Codex is distributed under the [Apache License 2.0](https://github.com/openai/codex/blob/rust-v0.179.0/LICENSE).
+Based on Hiroki Tagato’s [FreeBSD misc/codex port](https://cgit.freebsd.org/ports/tree/misc/codex?id=153166a964f31b556b5e9f1a9badec4b393399bf). See [COPYRIGHT](COPYRIGHT) for the FreeBSD Ports Collection terms. Codex is distributed under the [Apache License 2.0](https://github.com/openai/codex/blob/rust-v0.180.0/LICENSE).
