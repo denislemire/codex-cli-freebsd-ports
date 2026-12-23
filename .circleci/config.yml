@@ -38,6 +38,7 @@ jobs:
           at: /tmp/packages
       - run:
           name: Publish verified package to the EhWS catalog
+          no_output_timeout: 30m
           command: |
             set -eu
             sudo env IGNORE_OSVERSION=yes pkg install -y py312-awscli2 1password-client2

@@ -124,6 +124,7 @@ export AWS_DEFAULT_REGION=us-east-1
 export AWS_PAGER=
 quiet() {
     label=$1
+    printf '%s\n' "$label" >&2
     shift
     if ! "$@" >"$work/out" 2>"$work/err"; then
         printf '%s failed\n' "$label" >&2
